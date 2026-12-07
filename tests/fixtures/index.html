@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>m8rix test fixture</title>
+<style>
+  body { margin: 0; background: #000; }
+  /* 480px wide with a 48 x 32 grid at pixel ratio 1 gives a 10px LED pitch. */
+  #stage { width: 480px; }
+  /* Styles that only exist in the page: an SVG capture has to carry them over. */
+  .red { fill: #f00; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: 0.05; } }
+  .pulse { animation: pulse 0.3s linear infinite alternate; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script type="module">
+  import { M8rix } from '/packages/m8rix/dist/index.js';
+  import { M8rixElement } from '/packages/m8rix/dist/element.js';
+
+  const stage = document.getElementById('stage');
+
+  window.M8rix = M8rix;
+  window.M8rixElement = M8rixElement;
+  window.t = {
+    stage,
+
+    /** A matrix that only draws when told to, at a 10px pitch. */
+    create(options = {}) {
+      return new M8rix(stage, {
+        cols: 48, rows: 32, maxPixelRatio: 1, glow: 0, autoStart: false, adaptive: false, ...options,
+      });
+    },
+
+    /** A canvas filled with one colour. */
+    solid(color, width = 200, height = 100) {
+      const canvas = Object.assign(document.createElement('canvas'), { width, height });
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, width, height);
+      return canvas;
+    },
+
+    /** Add an <svg> to the page from markup. */
+    svg(markup) {
+      const holder = document.createElement('div');
+      holder.innerHTML = markup;
+      const svg = holder.firstElementChild;
+      document.body.append(svg);
+      return svg;
+    },
+
+    /** RGBA of LED (col, row) in the sampled grid. */
+    led(matrix, col, row) {
+      return Array.from(matrix.pixels.getContext('2d').getImageData(col, row, 1, 1).data);
+    },
+
+    /** Number of LEDs that are switched on. */
+    lit(matrix) {
+      const { width, height } = matrix.pixels;
+      const data = matrix.pixels.getContext('2d').getImageData(0, 0, width, height).data;
+      let count = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 127) count++;
+      return count;
+    },
+
+    /**
+     * RGBA of the rendered display at the centre of LED (col, row), offset by
+     * (dx, dy) LED pitches. An offset of 0.5 lands in the gap between LEDs.
+     */
+    output(matrix, col, row, dx = 0, dy = 0) {
+      matrix.render(); // a WebGL buffer can only be read back in the task that drew it
+      const canvas = matrix.canvas;
+      const copy = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height });
+      const ctx = copy.getContext('2d');
+      ctx.drawImage(canvas, 0, 0);
+      const pitch = Math.min(canvas.width / matrix.cols, canvas.height / matrix.rows);
+      const x = (canvas.width - matrix.cols * pitch) / 2 + (col + 0.5 + dx) * pitch;
+      const y = (canvas.height - matrix.rows * pitch) / 2 + (row + 0.5 + dy) * pitch;
+      return Array.from(ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data);
+    },
+
+    frames: (n = 2) => new Promise((resolve) => {
+      const step = () => (n-- > 0 ? requestAnimationFrame(step) : resolve());
+      step();
+    }),
+
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  };
+  window.ready = true;
+</script>
+</body>
+</html>

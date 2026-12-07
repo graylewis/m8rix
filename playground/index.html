@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>m8rix playground</title>
+<meta name="description" content="m8rix renders any canvas, SVG, image or video as a simulated LED matrix display.">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>m8rix</h1>
+    <span id="readout"></span>
+    <a href="https://github.com/graylewis/m8rix">GitHub</a>
+  </header>
+
+  <div class="bezel" id="display"></div>
+
+  <div class="cards">
+    <section class="card">
+      <h2>Source</h2>
+      <div class="tabs" id="tabs">
+        <button data-source="canvas" aria-pressed="true">Canvas</button>
+        <button data-source="svg" aria-pressed="false">SVG</button>
+        <button data-source="painter" aria-pressed="false">Function</button>
+        <button data-source="file" aria-pressed="false">Your file</button>
+      </div>
+
+      <div class="stage">
+        <canvas id="src-canvas" data-pane="canvas" width="480" height="320"></canvas>
+
+        <svg id="src-svg" data-pane="svg" viewBox="0 0 240 160" hidden>
+          <g class="spin">
+            <rect x="65" y="24" width="10" height="28" rx="5" fill="#ff5d5d"/>
+            <rect x="65" y="24" width="10" height="28" rx="5" fill="#ff9f43" transform="rotate(45 70 80)"/>
+            <rect x="65" y="24" width="10" height="28" rx="5" fill="#ffd23f" transform="rotate(90 70 80)"/>
+            <rect x="65" y="24" width="10" height="28" rx="5" fill="#5df28a" transform="rotate(135 70 80)"/>
+            <rect x="65" y="24" width="10" height="28" rx="5" fill="#4de3ff" transform="rotate(180 70 80)"/>
+            <rect x="65" y="24" width="10" height="28" rx="5" fill="#5d8bff" transform="rotate(225 70 80)"/>
+            <rect x="65" y="24" width="10" height="28" rx="5" fill="#a56bff" transform="rotate(270 70 80)"/>
+            <rect x="65" y="24" width="10" height="28" rx="5" fill="#ff6bd0" transform="rotate(315 70 80)"/>
+          </g>
+          <circle class="core" cx="70" cy="80" r="15"/>
+          <text class="word" x="136" y="90">SVG</text>
+          <path class="wave" d="M138 116 q 11 -16 22 0 t 22 0 t 22 0 t 22 0"/>
+        </svg>
+
+        <p data-pane="painter" hidden>
+          No source element: a function draws straight onto the grid,<br>
+          one canvas pixel per LED.
+        </p>
+
+        <label class="drop" data-pane="file" id="drop" hidden>
+          <img id="file-preview" alt="" hidden>
+          <span id="drop-hint">Drop an SVG or image here, or click to choose one</span>
+          <input type="file" id="file" accept="image/*,.svg" hidden>
+        </label>
+      </div>
+      <p class="caption" id="caption"></p>
+    </section>
+
+    <section class="card">
+      <h2>Panel</h2>
+      <div class="controls">
+        <label for="resolution">Resolution</label>
+        <select id="resolution">
+          <option value="64x32">64 × 32</option>
+          <option value="96x48">96 × 48</option>
+          <option value="96x64" selected>96 × 64</option>
+          <option value="128x64">128 × 64</option>
+          <option value="128x96">128 × 96</option>
+          <option value="192x128">192 × 128</option>
+        </select>
+
+        <label for="fit">Fit</label>
+        <select id="fit">
+          <option value="contain" selected>Contain</option>
+          <option value="cover">Cover</option>
+          <option value="fill">Stretch</option>
+        </select>
+
+        <label for="dotSize">LED size</label>
+        <input type="range" id="dotSize" data-option min="0.3" max="1" step="0.01">
+        <output for="dotSize"></output>
+
+        <label for="roundness">Roundness</label>
+        <input type="range" id="roundness" data-option min="0" max="1" step="0.01">
+        <output for="roundness"></output>
+
+        <label for="glow">Glow</label>
+        <input type="range" id="glow" data-option min="0" max="1.5" step="0.01">
+        <output for="glow"></output>
+
+        <label for="brightness">Brightness</label>
+        <input type="range" id="brightness" data-option min="0.2" max="2" step="0.01">
+        <output for="brightness"></output>
+
+        <label for="subpixels">Sub-pixels</label>
+        <span class="check"><input type="checkbox" id="subpixels"> <label for="subpixels">Separate red, green and blue</label></span>
+
+        <label for="renderer">Renderer</label>
+        <select id="renderer">
+          <option value="auto" selected>Automatic</option>
+          <option value="webgl">WebGL</option>
+          <option value="2d">Canvas 2D (fallback)</option>
+        </select>
+      </div>
+    </section>
+  </div>
+
+  <section class="card wide">
+    <div class="code-head">
+      <h2>Code for these settings</h2>
+      <div class="tabs" id="formats">
+        <button data-format="html" aria-pressed="true">HTML</button>
+        <button data-format="js" aria-pressed="false">JavaScript</button>
+        <button data-format="react" aria-pressed="false">React</button>
+      </div>
+      <button id="copy" type="button">Copy</button>
+    </div>
+    <pre id="code"></pre>
+  </section>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

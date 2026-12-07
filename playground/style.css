@@ -1,0 +1,100 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b0b0d;
+  --card: #141417;
+  --line: #26262c;
+  --text: #e9e9ec;
+  --dim: #8d8d96;
+  --accent: #ffb000;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 56px; }
+header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 16px; }
+h1 { font-size: 15px; font-weight: 650; letter-spacing: .02em; margin: 0; }
+header span { color: var(--dim); font-variant-numeric: tabular-nums; }
+header a { margin-left: auto; color: var(--dim); text-decoration: none; }
+header a:hover { color: var(--text); }
+
+.bezel {
+  padding: clamp(8px, 1.6vw, 16px);
+  background: #000;
+  border: 1px solid #1d1d21;
+  border-radius: 14px;
+  box-shadow: 0 30px 80px -30px #000, inset 0 0 0 1px #0a0a0a;
+}
+
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+@media (max-width: 760px) { .cards { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.card.wide { margin-top: 16px; }
+h2 { font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); margin: 0 0 12px; }
+
+.tabs { display: flex; gap: 4px; padding: 3px; background: #0b0b0d; border: 1px solid var(--line); border-radius: 9px; }
+.tabs button {
+  flex: 1; padding: 7px 8px; border: 0; border-radius: 6px;
+  background: none; color: var(--dim); font: inherit; font-weight: 550; cursor: pointer;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-pressed="true"] { background: #2a2a31; color: var(--text); }
+:is(button, select, input):focus-visible, .drop:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.stage {
+  margin-top: 12px; aspect-ratio: 3 / 2; display: grid; place-items: center;
+  background: #000; border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+}
+.stage > * { grid-area: 1 / 1; max-width: 100%; max-height: 100%; }
+.stage > [hidden] { display: none; }
+.stage canvas, .stage svg { width: 100%; height: 100%; }
+.stage p { color: var(--dim); text-align: center; padding: 0 24px; margin: 0; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.92em; }
+.stage code { color: var(--text); }
+.drop { width: 100%; height: 100%; display: grid; place-items: center; cursor: pointer; color: var(--dim); text-align: center; }
+.drop.over { background: #1b1b20; color: var(--text); }
+.drop img { max-width: 100%; max-height: 100%; grid-area: 1 / 1; }
+.drop span { grid-area: 1 / 1; padding: 0 24px; }
+.caption { color: var(--dim); margin: 10px 0 0; min-height: 2.9em; }
+
+.controls { display: grid; grid-template-columns: auto 1fr 3.2em; gap: 10px 12px; align-items: center; }
+.controls label { color: var(--dim); white-space: nowrap; }
+.controls output { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+.controls select { grid-column: 2 / 4; }
+.controls .check { grid-column: 2 / 4; display: flex; align-items: center; gap: 8px; color: var(--text); }
+input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 15px; height: 15px; }
+select {
+  font: inherit; color: var(--text); background: #0b0b0d;
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%;
+}
+
+.code-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.code-head h2 { margin: 0; }
+.code-head .tabs { margin-left: auto; }
+.code-head .tabs button { padding: 5px 12px; }
+#copy {
+  font: inherit; font-weight: 550; color: var(--text); background: #2a2a31;
+  border: 1px solid var(--line); border-radius: 7px; padding: 6px 12px; cursor: pointer; min-width: 5.5em;
+}
+#copy:hover { background: #33333b; }
+pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto;
+  background: #0b0b0d; border: 1px solid var(--line); border-radius: 8px;
+  font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: #c9c9d1;
+}
+
+/* The demo SVG is styled and animated from this stylesheet on purpose: the
+   matrix has to carry these through when it captures the element. */
+#src-svg .spin { transform-origin: 70px 80px; animation: spin 7s linear infinite; }
+#src-svg .core { fill: #fff; }
+#src-svg .word { fill: #ffd23f; font: 800 42px system-ui, sans-serif; }
+#src-svg .wave {
+  fill: none; stroke: #4de3ff; stroke-width: 6; stroke-linecap: round;
+  stroke-dasharray: 14 12; animation: march .9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes march { to { stroke-dashoffset: -26; } }

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.tmp/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.DS_Store
+
+# Copied in from the repository root at build time
+packages/m8rix/README.md
+packages/*/LICENSE

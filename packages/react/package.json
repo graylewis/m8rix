@@ -1,0 +1,56 @@
+{
+  "name": "@m8rix/react",
+  "version": "0.1.0",
+  "description": "React component for m8rix, the simulated LED matrix display.",
+  "keywords": [
+    "led",
+    "matrix",
+    "led-matrix",
+    "react",
+    "m8rix"
+  ],
+  "license": "MIT",
+  "author": "Gray Lewis",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/graylewis/m8rix.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/graylewis/m8rix#readme",
+  "bugs": "https://github.com/graylewis/m8rix/issues",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "bun build.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "m8rix": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "react-dom": "^19.3.1"
+  }
+}

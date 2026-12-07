@@ -1,0 +1,59 @@
+{
+  "name": "m8rix",
+  "version": "0.1.0",
+  "description": "A simulated LED matrix display for the web. Renders any canvas, SVG, image or video as a glowing dot matrix.",
+  "keywords": [
+    "led",
+    "matrix",
+    "led-matrix",
+    "dot-matrix",
+    "display",
+    "canvas",
+    "svg",
+    "webgl",
+    "web-component",
+    "custom-element"
+  ],
+  "license": "MIT",
+  "author": "Gray Lewis",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/graylewis/m8rix.git",
+    "directory": "packages/m8rix"
+  },
+  "homepage": "https://github.com/graylewis/m8rix#readme",
+  "bugs": "https://github.com/graylewis/m8rix/issues",
+  "type": "module",
+  "sideEffects": [
+    "./dist/element.js",
+    "./dist/m8rix.min.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/m8rix.min.js",
+  "jsdelivr": "./dist/m8rix.min.js",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "bun build.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
