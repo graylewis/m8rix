@@ -87,6 +87,20 @@
     }),
 
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+
+    /**
+     * Wait for check() to hold, for as long as `timeout` ms; resolves to whether
+     * it did. For anything whose timing depends on the machine: a runner with
+     * no GPU can take 200ms over a display's first frame.
+     */
+    async until(check, timeout = 10000) {
+      const deadline = performance.now() + timeout;
+      while (!check()) {
+        if (performance.now() > deadline) return false;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      return true;
+    },
   };
   window.ready = true;
 </script>

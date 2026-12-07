@@ -7,8 +7,11 @@ async function open(page: Page): Promise<string[]> {
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on('console', (message) => {
     // Headless Chromium logs a GPU driver note when the tests read pixels back,
-    // and a hint when they read the LED grid back many times.
-    if (message.text().includes('GL Driver Message') || message.text().includes('willReadFrequently')) return;
+    // and a hint when they read the LED grid back many times. Firefox on a
+    // machine with no GPU warns that it has no WebGL, which is what the Canvas 2D
+    // fallback is for.
+    const browserNoise = ['GL Driver Message', 'willReadFrequently', 'Failed to create WebGL context'];
+    if (browserNoise.some((note) => message.text().includes(note))) return;
     if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text());
   });
   await page.goto('/tests/fixtures/react.html');

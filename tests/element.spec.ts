@@ -187,19 +187,19 @@ test.describe('<m8-rix>', () => {
       const el = t.element(`<m8-rix ${base}></m8-rix>`);
       el.source = () => void frames++;
       await t.event(el, 'ready');
-      await t.wait(200);
-      const attached = frames;
+      // Count frames, not time: how many fit in 200ms depends on the machine.
+      const attached = await t.until(() => frames > 3);
       el.remove();
       frames = 0;
       await t.wait(200);
       const detached = frames;
       t.stage.append(el);
-      await t.wait(300);
-      return { attached, detached, reattached: frames };
+      const reattached = await t.until(() => frames > 3);
+      return { attached, detached, reattached };
     }, base);
-    expect(result.attached).toBeGreaterThan(3);
+    expect(result.attached).toBe(true);
     expect(result.detached).toBe(0);
-    expect(result.reattached).toBeGreaterThan(3);
+    expect(result.reattached).toBe(true);
   });
 });
 
