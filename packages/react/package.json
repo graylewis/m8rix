@@ -1,6 +1,6 @@
 {
   "name": "@graylewis/m8rix-react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "React component for m8rix, the simulated LED matrix display.",
   "keywords": [
     "led",
@@ -40,7 +40,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@graylewis/m8rix": "0.1.0"
+    "@graylewis/m8rix": "0.2.0"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0"

@@ -14,11 +14,11 @@
     },
     "packages/m8rix": {
       "name": "@graylewis/m8rix",
-      "version": "0.1.0",
+      "version": "0.2.0",
     },
     "packages/react": {
       "name": "@graylewis/m8rix-react",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@graylewis/m8rix": "0.1.0",
       },
