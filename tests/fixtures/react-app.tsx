@@ -1,5 +1,5 @@
-import { M8rix, type M8rixProps } from '@m8rix/react';
-import type { M8rix as Core } from 'm8rix';
+import { M8rix, type M8rixProps } from '@graylewis/m8rix-react';
+import type { M8rix as Core } from '@graylewis/m8rix';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';

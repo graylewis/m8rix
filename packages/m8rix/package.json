@@ -1,5 +1,5 @@
 {
-  "name": "m8rix",
+  "name": "@graylewis/m8rix",
   "version": "0.1.0",
   "description": "A simulated LED matrix display for the web. Renders any canvas, SVG, image or video as a glowing dot matrix.",
   "keywords": [

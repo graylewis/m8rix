@@ -38,6 +38,7 @@ const OPTIONS = {
   subpixels: 'boolean',
   autoPause: 'boolean',
   adaptive: 'boolean',
+  priority: 'number',
 } as const satisfies Partial<Record<keyof M8rixOptions, Kind>>;
 
 type OptionName = keyof typeof OPTIONS;
@@ -74,6 +75,7 @@ export class M8rixElement extends Base {
   private appliedLive: unknown = undefined;
   private readonly childObserver: MutationObserver;
   private scheduled = false;
+  private placing = false;
 
   constructor() {
     super();
@@ -81,9 +83,13 @@ export class M8rixElement extends Base {
     root.innerHTML = `<style>${STYLE}</style><div id="display" part="display"></div><div id="source"><slot></slot></div>`;
 
     // `renderer` can only be chosen up front, so read it before anything else.
+    // The display has no rendering context until the element is in a document:
+    // a browser allows a page only so many, and an element is often made, or
+    // kept, without being shown.
     const renderer = this.getAttribute('renderer');
     this.matrix = new M8rix(root.getElementById('display')!, {
       autoStart: false,
+      suspended: true,
       renderer: renderer === 'webgl' || renderer === '2d' ? renderer : 'auto',
     });
     for (const type of ['ready', 'error', 'qualitychange'] as const) {
@@ -105,6 +111,7 @@ export class M8rixElement extends Base {
 
   connectedCallback(): void {
     this.childObserver.observe(this, { childList: true });
+    this.schedulePlace(); // before the source, which is drawn as soon as it is ready
     this.scheduleSource();
     this.matrix.start();
   }
@@ -112,6 +119,7 @@ export class M8rixElement extends Base {
   disconnectedCallback(): void {
     this.childObserver.disconnect();
     this.matrix.stop();
+    this.schedulePlace();
   }
 
   attributeChangedCallback(attribute: string, _old: string | null, value: string | null): void {
@@ -160,6 +168,19 @@ export class M8rixElement extends Base {
   /** Force a re-capture of an SVG source and a repaint. */
   invalidate(): void {
     this.matrix.invalidate();
+  }
+
+  // An element that is moved is taken out of the document and put straight
+  // back, and one that is swapped for another is put in and taken straight
+  // out. So see where it has ended up, after the current task, before its
+  // display gets a rendering context or gives its own up.
+  private schedulePlace(): void {
+    if (this.placing) return;
+    this.placing = true;
+    queueMicrotask(() => {
+      this.placing = false;
+      this.matrix.suspended = !this.isConnected;
+    });
   }
 
   // Several things can change at once (attributes, children, upgrade), so

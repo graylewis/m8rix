@@ -8,7 +8,7 @@ bump.
 bun changeset
 ```
 
-`m8rix` and `@m8rix/react` are versioned together, so pick either package and
+`@graylewis/m8rix` and `@graylewis/m8rix-react` are versioned together, so pick either package and
 both are released at the same version.
 
 When changesets land on `main`, a "Version Packages" pull request is opened

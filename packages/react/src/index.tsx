@@ -4,7 +4,7 @@ import {
   type M8rixOptions,
   type M8rixPainter,
   type M8rixSource,
-} from 'm8rix';
+} from '@graylewis/m8rix';
 import {
   forwardRef,
   useEffect,
@@ -24,12 +24,12 @@ export type {
   M8rixPainter,
   M8rixRenderer,
   M8rixSource,
-} from 'm8rix';
+} from '@graylewis/m8rix';
 
 /** Options that can change after mount; each is a prop. */
 const LIVE_OPTIONS = [
   'cols', 'rows', 'dotSize', 'roundness', 'glow', 'brightness', 'offColor', 'panelColor',
-  'background', 'fit', 'smoothing', 'subpixels', 'maxPixelRatio', 'autoPause', 'adaptive',
+  'background', 'fit', 'smoothing', 'subpixels', 'maxPixelRatio', 'autoPause', 'adaptive', 'priority',
 ] as const;
 type LiveOption = (typeof LIVE_OPTIONS)[number];
 

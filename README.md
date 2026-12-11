@@ -20,7 +20,7 @@ video and it renders it as a grid of glowing LEDs.
 No build step. The script registers the `<m8-rix>` element.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/m8rix"></script>
+<script src="https://cdn.jsdelivr.net/npm/@graylewis/m8rix"></script>
 
 <m8-rix cols="96" rows="64">
   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffb000" /></svg>
@@ -30,11 +30,11 @@ No build step. The script registers the `<m8-rix>` element.
 ### npm
 
 ```sh
-npm install m8rix
+npm install @graylewis/m8rix
 ```
 
 ```js
-import { M8rix } from 'm8rix';
+import { M8rix } from '@graylewis/m8rix';
 
 const matrix = new M8rix(document.querySelector('#display'), { cols: 96, rows: 64 });
 matrix.setSource(document.querySelector('canvas'));
@@ -43,17 +43,17 @@ matrix.setSource(document.querySelector('canvas'));
 To use the element with a bundler, import it once for its side effect:
 
 ```js
-import 'm8rix/element';
+import '@graylewis/m8rix/element';
 ```
 
 ### React
 
 ```sh
-npm install @m8rix/react
+npm install @graylewis/m8rix-react
 ```
 
 ```jsx
-import { M8rix } from '@m8rix/react';
+import { M8rix } from '@graylewis/m8rix-react';
 
 <M8rix cols={96} rows={64} glow={0.6}>
   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffb000" /></svg>
@@ -129,6 +129,8 @@ Every option is a constructor option and a live property on the class
 | `maxPixelRatio` | `max-pixel-ratio` | `2` | Upper limit on the device pixel ratio used. |
 | `autoPause` | `auto-pause` | `true` | Stop drawing while off-screen or in a hidden tab. |
 | `adaptive` | `adaptive` | `true` | Lower the rendering quality when frames are being dropped. |
+| `priority` | `priority` | `0` | Which displays draw with WebGL when a page has too many for all of them to: the highest. See [Performance](#performance). |
+| `suspended` | (class only) | `false` | Hold no rendering context and draw nothing. `<m8-rix>` sets it while it is out of the document. |
 | `shouldRender` | (property only) | `null` | Function called before each frame; return `false` to skip it. |
 | `renderer` | `renderer` | `auto` | `auto`, `webgl` or `2d`. Read once, at creation. |
 | `autoStart` | (class only) | `true` | Start drawing immediately. Read once, at creation. |
@@ -155,6 +157,14 @@ m8rix is designed to be left running on a page without thinking about it.
 - **Fallback.** If WebGL is unavailable, or the context is lost and does not
   come back, it renders with Canvas 2D instead. `matrix.activeRenderer` tells
   you which is in use.
+- **Any number of displays.** A browser allows a page only so many WebGL
+  contexts (16 in most, 8 in Chrome on Android) and takes the oldest away when
+  one more is made. So the displays on a page share them out: no more than
+  `M8rix.maxContexts` draw with WebGL at once, the ones with the highest
+  `priority`, and the rest draw with Canvas 2D until a context comes free. A
+  display that is destroyed or `suspended` leaves its context to the next one
+  that needs it, and `<m8-rix>` holds one only while it is in the document, so
+  displays can come and go for as long as a page lives.
 - **Auto-pause.** It stops drawing while scrolled out of view or in a hidden
   tab. Turn this off with `autoPause: false`.
 - **Static sources cost nothing.** An image or a still SVG is drawn once and
@@ -199,6 +209,7 @@ and `height`.
 | `activeRenderer` | `'webgl'`, `'2d'` or `null`. |
 | `quality` | Adaptive quality level; `0` is full quality. |
 | `M8rix.defaults` | The default options. |
+| `M8rix.maxContexts` | How many WebGL contexts the displays on a page may have between them. One fewer than the browser allows by default (15, or 7 in Chrome on Android); lower it if more than one other thing on the page draws with WebGL. |
 
 ### Events
 
@@ -265,8 +276,11 @@ it be read and m8rix reports an `error`.
   other files. Text falls back to a system font.
 - SMIL animations (`<animate>`) are not captured. Use CSS animations.
 - `<foreignObject>` content is not supported.
-- Browsers allow about 16 WebGL contexts on a page. With more displays than
-  that, the oldest ones switch to Canvas 2D.
+- Browsers allow about 16 WebGL contexts on a page. With more displays on
+  screen than `M8rix.maxContexts`, the ones with the lowest `priority` draw
+  with Canvas 2D, and among equals the ones that came last.
+- A display on a canvas you supply keeps the renderer it starts with, and its
+  context stays with that canvas: a canvas can only ever have the one kind.
 
 ## Browser support
 
@@ -288,7 +302,7 @@ The browser tests need Playwright's browsers once: `bunx playwright install`.
 The repository is a Bun workspace:
 
 - `packages/m8rix` is the core class and the `<m8-rix>` element
-- `packages/react` is `@m8rix/react`
+- `packages/react` is `@graylewis/m8rix-react`
 - `playground` is the demo site
 
 Changes that should be released need a changeset (`bun changeset`); see

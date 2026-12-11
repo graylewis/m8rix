@@ -1,15 +1,15 @@
-# @m8rix/react
+# @graylewis/m8rix-react
 
 React component for [m8rix](https://github.com/graylewis/m8rix), a simulated
 LED matrix display. Give it any canvas, SVG, image or video and it renders it
 as a grid of glowing LEDs.
 
 ```sh
-npm install @m8rix/react
+npm install @graylewis/m8rix-react
 ```
 
 ```jsx
-import { M8rix } from '@m8rix/react';
+import { M8rix } from '@graylewis/m8rix-react';
 
 export function Logo() {
   return (
@@ -50,7 +50,7 @@ running and simply calls the latest one.
 All [m8rix options](https://github.com/graylewis/m8rix#options) are props
 (`cols`, `rows`, `dotSize`, `roundness`, `glow`, `brightness`, `subpixels`,
 `offColor`, `panelColor`, `background`, `fit`, `smoothing`, `maxPixelRatio`,
-`autoPause`, `adaptive`), plus:
+`autoPause`, `adaptive`, `priority`), plus:
 
 | Prop | |
 | --- | --- |

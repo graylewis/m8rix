@@ -110,7 +110,66 @@ interface Program {
 /** How long a lost context may take to come back before we give up on it. */
 const RESTORE_TIMEOUT_MS = 1500;
 
-export function createWebGLRenderer(canvas: HTMLCanvasElement, hooks: WebGLHooks): Renderer | null {
+/** A WebGL renderer, and the canvas it draws on. */
+export interface WebGLRenderer extends Renderer {
+  readonly canvas: HTMLCanvasElement;
+}
+
+/**
+ * Renderers whose displays have finished with them, each on a canvas of its
+ * own, kept for the next display that is to draw with WebGL.
+ *
+ * A browser allows a page only so many WebGL contexts, and there is no way to
+ * hand one back: Chrome stops counting a context that is lost on purpose, but
+ * Safari counts it until its canvas is garbage-collected, which may be long
+ * after. A page whose displays come and go would run out either way. So a
+ * context that is done with is kept, with what has been compiled in it, and
+ * no page has more of them than it has ever had displays at once.
+ */
+const spare: Shared[] = [];
+
+interface Shared extends WebGLRenderer {
+  /** Whose renderer it is now, or null while it is spare. */
+  hooks: WebGLHooks | null;
+  readonly lost: boolean;
+  /** Lose the context and be done with it. */
+  discard(): void;
+}
+
+/**
+ * A renderer on a canvas of its own, for a display to put in place of the
+ * canvas it has: a spare one if there is one, and otherwise a new one. Null if
+ * the browser gives no context. Disposing of it makes it spare again.
+ */
+export function takeWebGLRenderer(hooks: WebGLHooks): WebGLRenderer | null {
+  for (let shared = spare.pop(); shared; shared = spare.pop()) {
+    if (shared.lost) {
+      shared.discard(); // the browser took it while nothing was using it
+      continue;
+    }
+    shared.hooks = hooks;
+    return shared;
+  }
+  return build(document.createElement('canvas'), hooks, true);
+}
+
+/** How many renderers are spare. */
+export const spareContexts = (): number => spare.length;
+
+/** Give up all but `keep` of the spare renderers, and their contexts with them. */
+export function trimSpareContexts(keep: number): void {
+  while (spare.length > Math.max(0, keep)) spare.shift()!.discard();
+}
+
+/**
+ * A renderer on a canvas of the caller's. Null if the browser gives it no
+ * context. The context stays with the canvas when the renderer is disposed of.
+ */
+export function createWebGLRenderer(canvas: HTMLCanvasElement, hooks: WebGLHooks): WebGLRenderer | null {
+  return build(canvas, hooks, false);
+}
+
+function build(canvas: HTMLCanvasElement, hooks: WebGLHooks, shared: boolean): Shared | null {
   let gl: WebGLRenderingContext | null = null;
   try {
     gl = canvas.getContext('webgl', { antialias: false, alpha: true });
@@ -171,27 +230,28 @@ export function createWebGLRenderer(canvas: HTMLCanvasElement, hooks: WebGLHooks
   const onLost = (event: Event) => {
     event.preventDefault(); // allow the context to be restored
     clearTimeout(lostTimer);
-    lostTimer = setTimeout(hooks.onLost, RESTORE_TIMEOUT_MS);
+    // A spare one that is lost is found out when it is next wanted.
+    lostTimer = setTimeout(() => renderer.hooks?.onLost(), RESTORE_TIMEOUT_MS);
   };
   const onRestored = () => {
     clearTimeout(lostTimer);
     setup();
-    hooks.onRestored();
+    renderer.hooks?.onRestored();
   };
-  canvas.addEventListener('webglcontextlost', onLost);
-  canvas.addEventListener('webglcontextrestored', onRestored);
-
-  try {
-    setup();
-    programFor(2);
-  } catch {
+  const unlisten = () => {
+    clearTimeout(lostTimer);
     canvas.removeEventListener('webglcontextlost', onLost);
     canvas.removeEventListener('webglcontextrestored', onRestored);
-    return null;
-  }
+  };
 
-  return {
+  const renderer: Shared = {
     name: 'webgl',
+    canvas,
+    hooks,
+
+    get lost() {
+      return ctx.isContextLost();
+    },
 
     draw(frame: Frame): void {
       if (ctx.isContextLost()) return;
@@ -218,8 +278,32 @@ export function createWebGLRenderer(canvas: HTMLCanvasElement, hooks: WebGLHooks
 
     dispose(): void {
       clearTimeout(lostTimer);
-      canvas.removeEventListener('webglcontextlost', onLost);
-      canvas.removeEventListener('webglcontextrestored', onRestored);
+      renderer.hooks = null;
+      if (!shared || ctx.isContextLost()) return unlisten();
+      // Spare, for the next display: off the page, and without the drawing
+      // buffer, which is most of what a context costs.
+      canvas.remove();
+      canvas.width = canvas.height = 1;
+      spare.push(renderer);
+    },
+
+    discard(): void {
+      unlisten();
+      renderer.hooks = null;
+      // Chrome, at least, stops counting it against the page from here.
+      if (!ctx.isContextLost()) ctx.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };
+
+  canvas.addEventListener('webglcontextlost', onLost);
+  canvas.addEventListener('webglcontextrestored', onRestored);
+
+  try {
+    setup();
+    programFor(2);
+  } catch {
+    renderer.discard();
+    return null;
+  }
+  return renderer;
 }

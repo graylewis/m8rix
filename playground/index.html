@@ -9,118 +9,132 @@
 </head>
 <body>
 <main>
-  <header>
+  <!-- STAND-IN COPY throughout: every word on this page is Gray's to write. -->
+  <header class="top">
     <h1>m8rix</h1>
-    <span id="readout"></span>
-    <a href="https://github.com/graylewis/m8rix">GitHub</a>
+    <p>"it just works" simulated LED displays</p>
+    <nav>
+      <a href="https://github.com/graylewis/m8rix">GitHub</a>
+      <a href="https://www.npmjs.com/package/@graylewis/m8rix">npm</a>
+    </nav>
   </header>
 
-  <div class="bezel" id="display"></div>
-
-  <div class="cards">
-    <section class="card">
-      <h2>Source</h2>
-      <div class="tabs" id="tabs">
-        <button data-source="canvas" aria-pressed="true">Canvas</button>
-        <button data-source="svg" aria-pressed="false">SVG</button>
-        <button data-source="painter" aria-pressed="false">Function</button>
-        <button data-source="file" aria-pressed="false">Your file</button>
+  <div class="bench">
+    <!-- The source, the cable from it, and the screen it is plugged into. -->
+    <section class="stage" aria-label="Source and screen">
+      <div class="tabs" id="sources">
+        <button type="button" data-source="canvas" aria-pressed="true">Canvas</button>
+        <button type="button" data-source="svg" aria-pressed="false">SVG</button>
+        <button type="button" data-source="painter" aria-pressed="false">Function</button>
+        <button type="button" data-source="file" aria-pressed="false">Your file</button>
       </div>
 
-      <div class="stage">
-        <canvas id="src-canvas" data-pane="canvas" width="480" height="320"></canvas>
+      <!-- The source as it is, with the grid it is sampled on over it: one cell for each LED. -->
+      <div class="source" id="source">
+        <div class="fitbox" id="fitbox">
+          <canvas id="src-canvas" data-pane="canvas" width="480" height="320"></canvas>
 
-        <svg id="src-svg" data-pane="svg" viewBox="0 0 240 160" hidden>
-          <g class="spin">
-            <rect x="65" y="24" width="10" height="28" rx="5" fill="#ff5d5d"/>
-            <rect x="65" y="24" width="10" height="28" rx="5" fill="#ff9f43" transform="rotate(45 70 80)"/>
-            <rect x="65" y="24" width="10" height="28" rx="5" fill="#ffd23f" transform="rotate(90 70 80)"/>
-            <rect x="65" y="24" width="10" height="28" rx="5" fill="#5df28a" transform="rotate(135 70 80)"/>
-            <rect x="65" y="24" width="10" height="28" rx="5" fill="#4de3ff" transform="rotate(180 70 80)"/>
-            <rect x="65" y="24" width="10" height="28" rx="5" fill="#5d8bff" transform="rotate(225 70 80)"/>
-            <rect x="65" y="24" width="10" height="28" rx="5" fill="#a56bff" transform="rotate(270 70 80)"/>
-            <rect x="65" y="24" width="10" height="28" rx="5" fill="#ff6bd0" transform="rotate(315 70 80)"/>
-          </g>
-          <circle class="core" cx="70" cy="80" r="15"/>
-          <text class="word" x="136" y="90">SVG</text>
-          <path class="wave" d="M138 116 q 11 -16 22 0 t 22 0 t 22 0 t 22 0"/>
-        </svg>
+          <!-- STAND-IN ART: one flat shape, until Gray's picture. -->
+          <svg id="src-svg" data-pane="svg" viewBox="0 0 160 160" hidden>
+            <rect class="turn" x="44" y="44" width="72" height="72"/>
+          </svg>
 
-        <p data-pane="painter" hidden>
-          No source element: a function draws straight onto the grid,<br>
-          one canvas pixel per LED.
-        </p>
+          <!-- What the function painted: its pixels, one to a cell. -->
+          <canvas id="src-painter" data-pane="painter" hidden></canvas>
 
-        <label class="drop" data-pane="file" id="drop" hidden>
-          <img id="file-preview" alt="" hidden>
+          <img id="src-file" data-pane="file" alt="" hidden>
+        </div>
+        <label class="drop" id="drop" data-pane="file" hidden>
           <span id="drop-hint">Drop an SVG or image here, or click to choose one</span>
           <input type="file" id="file" accept="image/*,.svg" hidden>
         </label>
+        <canvas class="sampling" id="sampling" aria-hidden="true"></canvas>
       </div>
-      <p class="caption" id="caption"></p>
+
+      <div class="ribbon" id="ribbon" aria-hidden="true"></div>
+
+      <div class="bezel">
+        <div class="cable-port left" aria-hidden="true"><span class="opening"></span><span class="front"></span></div>
+        <div class="cable-port up" aria-hidden="true"><span class="opening"></span><span class="front"></span></div>
+        <div class="panel" id="display"></div>
+      </div>
+
+      <!-- Measured as it runs. The renderer's name comes with the means to take WebGL away. -->
+      <p class="readout">
+        <span class="items">
+          <span><b id="r-grid"></b></span>
+          <span><b id="r-leds"></b> LEDs</span>
+          <span><b id="r-renderer"></b> <button type="button" id="r-webgl" hidden></button></span>
+          <span id="r-fps"></span>
+          <span id="r-ms" hidden></span>
+          <span id="r-quality" hidden></span>
+          <span id="r-error" hidden></span>
+        </span>
+      </p>
     </section>
 
-    <section class="card">
-      <h2>Panel</h2>
-      <div class="controls">
+    <aside class="settings" aria-label="Settings">
+      <div class="setting">
         <label for="resolution">Resolution</label>
-        <select id="resolution">
-          <option value="64x32">64 × 32</option>
-          <option value="96x48">96 × 48</option>
-          <option value="96x64" selected>96 × 64</option>
-          <option value="128x64">128 × 64</option>
-          <option value="128x96">128 × 96</option>
-          <option value="192x128">192 × 128</option>
-        </select>
-
-        <label for="fit">Fit</label>
-        <select id="fit">
-          <option value="contain" selected>Contain</option>
-          <option value="cover">Cover</option>
-          <option value="fill">Stretch</option>
-        </select>
-
+        <input type="range" id="resolution" min="0" step="1">
+        <output for="resolution"></output>
+      </div>
+      <div class="setting">
+        <span id="fit-label">Fit</span>
+        <div class="choice" id="fit" role="group" aria-labelledby="fit-label">
+          <button type="button" data-value="contain">contain</button>
+          <button type="button" data-value="cover">cover</button>
+          <button type="button" data-value="fill">stretch</button>
+        </div>
+      </div>
+      <div class="setting">
         <label for="dotSize">LED size</label>
         <input type="range" id="dotSize" data-option min="0.3" max="1" step="0.01">
         <output for="dotSize"></output>
-
+      </div>
+      <div class="setting">
         <label for="roundness">Roundness</label>
         <input type="range" id="roundness" data-option min="0" max="1" step="0.01">
         <output for="roundness"></output>
-
+      </div>
+      <div class="setting">
         <label for="glow">Glow</label>
         <input type="range" id="glow" data-option min="0" max="1.5" step="0.01">
         <output for="glow"></output>
-
+      </div>
+      <div class="setting">
         <label for="brightness">Brightness</label>
         <input type="range" id="brightness" data-option min="0.2" max="2" step="0.01">
         <output for="brightness"></output>
-
-        <label for="subpixels">Sub-pixels</label>
-        <span class="check"><input type="checkbox" id="subpixels"> <label for="subpixels">Separate red, green and blue</label></span>
-
-        <label for="renderer">Renderer</label>
-        <select id="renderer">
-          <option value="auto" selected>Automatic</option>
-          <option value="webgl">WebGL</option>
-          <option value="2d">Canvas 2D (fallback)</option>
-        </select>
       </div>
+      <div class="setting">
+        <span id="subpixels-label">Sub-pixels</span>
+        <div class="choice" id="subpixels" role="group" aria-labelledby="subpixels-label">
+          <button type="button" data-value="false">off</button>
+          <button type="button" data-value="true">on</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- The examples: all the code for what is showing, as Starlight's tabs and code blocks have it. -->
+    <section class="examples" aria-label="Code">
+      <div class="tablist-wrapper">
+        <div role="tablist" id="examples" aria-label="Examples">
+          <button type="button" role="tab" id="tab-web" data-example="web" aria-controls="example" aria-selected="true">
+            <span data-icon="html"></span>HTML<i>/</i><span data-icon="javascript"></span>JavaScript
+          </button>
+          <button type="button" role="tab" id="tab-react" data-example="react" aria-controls="example" aria-selected="false" tabindex="-1">
+            <span data-icon="react"></span>React
+          </button>
+          <button type="button" role="tab" id="tab-agent" data-example="agent" aria-controls="example" aria-selected="false" tabindex="-1">
+            <span data-icon="codex"></span>Codex<i>/</i><span data-icon="claude"></span>Claude<i>/</i><span data-icon="pi"></span>Pi
+          </button>
+        </div>
+      </div>
+      <!-- One frame for each file of the example: main.ts makes them. -->
+      <div class="files" role="tabpanel" id="example" aria-labelledby="tab-web"></div>
     </section>
   </div>
-
-  <section class="card wide">
-    <div class="code-head">
-      <h2>Code for these settings</h2>
-      <div class="tabs" id="formats">
-        <button data-format="html" aria-pressed="true">HTML</button>
-        <button data-format="js" aria-pressed="false">JavaScript</button>
-        <button data-format="react" aria-pressed="false">React</button>
-      </div>
-      <button id="copy" type="button">Copy</button>
-    </div>
-    <pre id="code"></pre>
-  </section>
 </main>
 <script type="module" src="./main.ts"></script>
 </body>

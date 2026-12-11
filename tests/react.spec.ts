@@ -22,7 +22,7 @@ async function open(page: Page): Promise<string[]> {
 const led = (col: number, row: number) =>
   Array.from(app.matrix.pixels.getContext('2d').getImageData(col, row, 1, 1).data as Uint8ClampedArray);
 
-test.describe('@m8rix/react', () => {
+test.describe('@graylewis/m8rix-react', () => {
   test('renders its child as the source, once, under StrictMode', async ({ page }) => {
     const problems = await open(page);
     const result = await page.evaluate(() => {

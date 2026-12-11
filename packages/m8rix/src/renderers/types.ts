@@ -23,6 +23,7 @@ export interface Renderer {
   readonly name: M8rixRenderer;
   /** Draw a frame into the canvas at its current width and height. */
   draw(frame: Frame): void;
+  /** Stop using the canvas. A renderer with a canvas of its own keeps it, for another display. */
   dispose(): void;
 }
 

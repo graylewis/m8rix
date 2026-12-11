@@ -1,0 +1,134 @@
+# m8rix
+
+> m8rix is a simulated LED matrix display for the web. Give it any canvas, SVG, image or video, or a function that draws, and it shows it as a grid of glowing LEDs. It comes as an HTML element (`<m8-rix>`), a JavaScript class (`M8rix`) and a React component, and has no dependencies.
+
+This file is for coding agents adding m8rix to a project. It is the whole of what is needed for ordinary use. The full reference is the README: https://github.com/graylewis/m8rix#readme
+
+## Packages
+
+- `@graylewis/m8rix`: the class and the `<m8-rix>` element. `npm install @graylewis/m8rix`
+- `@graylewis/m8rix-react`: the React component (React 18 and 19). `npm install @graylewis/m8rix-react`
+- With no build step: `<script src="https://cdn.jsdelivr.net/npm/@graylewis/m8rix"></script>`, which registers `<m8-rix>`.
+
+Both packages are ES2020 ES modules. Pick the form that matches the project: the element in plain HTML or any framework that renders HTML, the class when the code already has a container or a canvas in hand, the component in React.
+
+## The three forms
+
+HTML element. Its first `<svg>`, `<canvas>`, `<img>` or `<video>` child is the source; it stays in the page for assistive technology and is not shown.
+
+```html
+<m8-rix cols="96" rows="64">
+  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffb000" /></svg>
+</m8-rix>
+```
+
+With a bundler, import the element once for its side effect: `import '@graylewis/m8rix/element';`
+
+JavaScript class. The first argument is a container (a canvas is made inside it) or an existing `<canvas>`.
+
+```js
+import { M8rix } from '@graylewis/m8rix';
+
+const matrix = new M8rix(document.querySelector('#display'), { cols: 96, rows: 64 });
+matrix.setSource(document.querySelector('canvas'));
+```
+
+React component. Its first child element is the source, unless a `source` prop is given.
+
+```jsx
+import { M8rix } from '@graylewis/m8rix-react';
+
+<M8rix cols={96} rows={64} glow={0.6}>
+  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffb000" /></svg>
+</M8rix>
+```
+
+## Sources
+
+| Source | Behaviour |
+| --- | --- |
+| `<canvas>`, `OffscreenCanvas`, `<video>` | Read every frame. |
+| `<svg>` element | Captured with the styles the page gives it. Captured again when its DOM changes, and every frame while it has running CSS animations or transitions. |
+| `<img>`, `ImageBitmap` | Drawn once. |
+| URL string | Loaded as an SVG or an image. |
+| SVG markup string | Anything starting with `<`. |
+| Function `(ctx, time) => void` | Draws straight onto the grid: one canvas pixel is one LED, `time` is in seconds. Use this for text and anything that must be exact to the LED. |
+
+Transparent parts of a source leave those LEDs off.
+
+How the source is given:
+
+- Class: `matrix.setSource(source)`. It returns a promise that resolves once the source is loaded and on screen.
+- Element, in order of precedence: the `source` property (`element.source = canvas`, anything in the table); the `source` attribute (a CSS selector such as `source="#game"`, a URL, or SVG markup); the first `<svg>`, `<canvas>`, `<img>` or `<video>` child.
+- React: the `source` prop (any source, or a ref to an element), otherwise the first child element.
+
+## Options
+
+Each is a constructor option and a live property on the class (`matrix.glow = 1`), an attribute and a property on the element (`glow="1"`), and a prop on the React component. Attribute names are the kebab-case of the option's.
+
+| Option | Default | |
+| --- | --- | --- |
+| `cols` | `96` | LEDs across. |
+| `rows` | `64` | LEDs down. |
+| `dotSize` | `0.72` | LED diameter as a fraction of the LED spacing, 0 to 1. |
+| `roundness` | `1` | `0` for square LEDs, `1` for round. |
+| `glow` | `0.5` | Strength of the halo around lit LEDs. |
+| `brightness` | `1.15` | Brightness multiplier. |
+| `subpixels` | `false` | Draw each LED as separate red, green and blue elements. |
+| `offColor` | `#17171b` | Colour of an unlit LED. |
+| `panelColor` | `#050506` | Colour of the board between LEDs. |
+| `background` | `null` | Colour painted behind the source. `null` leaves those LEDs off. |
+| `fit` | `contain` | `contain`, `cover` or `fill`, when the source and the grid differ in shape. |
+| `smoothing` | `true` | `false` samples without filtering, for pixel-art sources. |
+| `maxPixelRatio` | `2` | Upper limit on the device pixel ratio used. |
+| `autoPause` | `true` | Stop drawing while off-screen or in a hidden tab. |
+| `adaptive` | `true` | Lower the rendering quality when frames are being dropped. |
+| `priority` | `0` | Which displays keep WebGL when a page has more displays than WebGL contexts: the highest. |
+| `renderer` | `auto` | `auto`, `webgl` or `2d`. Read once, at creation. |
+
+Boolean attributes are on when present and off when set to `"false"`: `<m8-rix subpixels auto-pause="false">`.
+
+## Sizing
+
+The display fills the width of its container at the grid's aspect ratio, so a 96 by 64 matrix is always 3:2. Size it with CSS on the element or its container (`m8-rix { width: 480px; }`). If it is given a height that does not match, the grid is centred with square LEDs and not stretched.
+
+## API
+
+Class members: `setSource(source, { live }?)`, `invalidate()` (capture an SVG source again and repaint), `start()`, `stop()`, `render()`, `destroy()`, `on(type, listener)` (returns a function that removes the listener), `canvas`, `pixels` (a `cols` by `rows` canvas of the current LED colours), `activeRenderer` (`'webgl'`, `'2d'` or `null`), `quality`, `M8rix.defaults`, `M8rix.maxContexts`.
+
+Events: `ready` `{ source }`, `error` `{ error }`, `qualitychange` `{ quality, pixelRatio }`. The element dispatches them as `CustomEvent`s with the same detail; the React component takes `onReady`, `onError` and `onQualityChange`.
+
+The element also has `source`, `live`, `shouldRender`, `invalidate()` and `matrix` (the `M8rix` instance), and exposes the display in its shadow root as `::part(display)`. A ref on the React component gives the `M8rix` instance.
+
+Call `destroy()` when a display made with the class is no longer needed.
+
+## What it does without being asked
+
+Nothing here needs code.
+
+- It draws with WebGL, and with Canvas 2D where WebGL is missing or its context is lost and does not come back.
+- A page may have any number of displays: they share the browser's WebGL contexts out between them, and the rest draw with Canvas 2D.
+- It stops drawing while scrolled out of view or in a hidden tab.
+- A still source is drawn once, and again only when an option changes.
+- While animating it watches for dropped frames, lowers its pixel density and then simplifies the glow, and steps back up when there is room.
+
+## Things to get right
+
+- Text: draw it with a function source. One canvas pixel is one LED, so small type stays sharp. Text in an SVG falls back to a system font.
+- An HTML element is not a source. Put the content in an SVG, or draw it with a function.
+- An SVG is captured as a standalone image: web fonts, linked images and `<use>` references to other files are not available to it, `<foreignObject>` is not supported, and SMIL (`<animate>`) is not captured. Animate with CSS.
+- An image or SVG from another origin must be served with CORS headers, or the browser refuses to let it be read and m8rix reports an `error`.
+- m8rix shows whatever its source shows, so it does not act on "reduce motion" by itself: whoever animates the source decides. To hold the current frame, set `shouldRender`:
+
+```js
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+matrix.shouldRender = () => !reduced.matches;
+```
+
+- A display on a canvas you supply keeps the renderer it starts with: a canvas can only ever have the one kind of context.
+- On the server the React component outputs its children in a box of the right proportions, and the display takes over in the browser.
+
+## Links
+
+- [README](https://github.com/graylewis/m8rix#readme): the full reference.
+- [Playground](https://graylewis.github.io/m8rix/): every look option, live, with the code for it.

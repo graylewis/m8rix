@@ -7,7 +7,7 @@
     "playground"
   ],
   "scripts": {
-    "build": "bun run --filter 'm8rix' build && bun run --filter '@m8rix/react' build",
+    "build": "bun run --filter '@graylewis/m8rix' build && bun run --filter '@graylewis/m8rix-react' build",
     "typecheck": "bun run --filter '*' typecheck",
     "test": "bun run build && bun run test:unit && bun run test:browser",
     "test:unit": "bun test packages",

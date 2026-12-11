@@ -70,12 +70,26 @@ export interface M8rixOptions {
   /** Lower the rendering quality when frames are being dropped. Default true. */
   adaptive: boolean;
   /**
+   * How much the display matters when a page has more displays than it may
+   * have WebGL contexts (`M8rix.maxContexts`): the ones with the lowest
+   * priority draw with Canvas 2D instead. Default 0.
+   */
+  priority: number;
+  /**
+   * Hold no rendering context and draw nothing, until it is set back to
+   * false. `<m8-rix>` sets it while it is out of the document. A display on a
+   * canvas of your own keeps its context, since that canvas can have no
+   * other. Default false.
+   */
+  suspended: boolean;
+  /**
    * Called before every frame; return false to skip drawing it. Use it for
    * custom conditions such as a "reduce motion" preference.
    */
   shouldRender: ((matrix: M8rix) => boolean) | null;
   /**
-   * Which backend to use: `'auto'` prefers WebGL and falls back to Canvas 2D.
+   * Which backend to use: `'auto'` prefers WebGL and falls back to Canvas 2D,
+   * also while the page's WebGL contexts are all taken by other displays.
    * Read once, at construction.
    */
   renderer: 'auto' | M8rixRenderer;

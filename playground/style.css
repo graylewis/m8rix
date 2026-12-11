@@ -1,100 +1,624 @@
+/* The page borrows the look of Moyai's site (moyai-www-v2): its near-black
+   page, its type, and its devices, of which there is one here: the screen in
+   its brushed-metal bezel, with the black ribbon cable plugged into it.
+   Everything else is flat on the page. */
+
+/* Geist Pixel (Vercel, SIL OFL: fonts/OFL.txt), the face Moyai's site is set in. */
+@font-face {
+  font-family: "Geist Pixel Circle";
+  src: url("./fonts/GeistPixel-Circle.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
-  --bg: #0b0b0d;
-  --card: #141417;
-  --line: #26262c;
-  --text: #e9e9ec;
-  --dim: #8d8d96;
-  --accent: #ffb000;
+  /* From the dark scheme of Moyai's tokens. */
+  --bg: #0a0a0c;
+  --fg: oklch(0.985 0 0);
+  --dim: oklch(0.708 0 0);
+  --line: oklch(1 0 0 / 10%);
+  --metal: oklch(0.5 0.008 250);
+  --gold: oklch(0.72 0.09 88);
+  --panel: #050506; /* the board between the LEDs */
+  /* The warm white of its LEDs: whatever is active on the page is this, and nothing has a hue. */
+  --lit: #fff7ec;
+  --font: "Geist Pixel Circle", ui-monospace, monospace;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* How thick the bezel is. */
+  --bezel: clamp(0.5rem, 0.88vw, 0.8rem);
+  /* From the source's column to the screen's: the cable crosses it. */
+  --gap: 3.5rem;
 }
+
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   background: var(--bg);
-  color: var(--text);
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--fg);
+  font: 500 0.9375rem/1.5 var(--font);
 }
-main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 56px; }
-header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 16px; }
-h1 { font-size: 15px; font-weight: 650; letter-spacing: .02em; margin: 0; }
-header span { color: var(--dim); font-variant-numeric: tabular-nums; }
-header a { margin-left: auto; color: var(--dim); text-decoration: none; }
-header a:hover { color: var(--text); }
+main {
+  max-width: 87rem;
+  margin-inline: auto;
+  padding: 0 clamp(1rem, 3vw, 2.5rem) 3rem;
+}
+a { color: var(--dim); text-decoration: none; }
+a:hover { color: var(--lit); }
+:focus-visible { outline: 2px solid var(--lit); outline-offset: 2px; }
 
-.bezel {
-  padding: clamp(8px, 1.6vw, 16px);
-  background: #000;
-  border: 1px solid #1d1d21;
-  border-radius: 14px;
-  box-shadow: 0 30px 80px -30px #000, inset 0 0 0 1px #0a0a0a;
+/* ── The top: one line of type ──────────────────────────────────────────── */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  padding-block: 1.75rem 2rem;
+}
+.top h1 { margin: 0; font: inherit; }
+.top p { margin: 0; color: var(--dim); }
+.top nav { display: flex; gap: 1.25rem; margin-left: auto; }
+
+/* ── The bench: source and screen, settings beside them, code under both ── */
+
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  grid-template-areas:
+    "stage settings"
+    "code  code";
+  column-gap: 3rem;
+  align-items: start;
 }
 
-.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
-@media (max-width: 760px) { .cards { grid-template-columns: 1fr; } }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
-.card.wide { margin-top: 16px; }
-h2 { font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); margin: 0 0 12px; }
-
-.tabs { display: flex; gap: 4px; padding: 3px; background: #0b0b0d; border: 1px solid var(--line); border-radius: 9px; }
-.tabs button {
-  flex: 1; padding: 7px 8px; border: 0; border-radius: 6px;
-  background: none; color: var(--dim); font: inherit; font-weight: 550; cursor: pointer;
-}
-.tabs button:hover { color: var(--text); }
-.tabs button[aria-pressed="true"] { background: #2a2a31; color: var(--text); }
-:is(button, select, input):focus-visible, .drop:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-
+/* The source's column and the screen's are the same width. The source is as
+   big as the screen's panel, so it stands in from its column by the bezel's
+   thickness: above and below, and twice over on the side the cable leaves by. */
 .stage {
-  margin-top: 12px; aspect-ratio: 3 / 2; display: grid; place-items: center;
-  background: #000; border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
-}
-.stage > * { grid-area: 1 / 1; max-width: 100%; max-height: 100%; }
-.stage > [hidden] { display: none; }
-.stage canvas, .stage svg { width: 100%; height: 100%; }
-.stage p { color: var(--dim); text-align: center; padding: 0 24px; margin: 0; }
-code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.92em; }
-.stage code { color: var(--text); }
-.drop { width: 100%; height: 100%; display: grid; place-items: center; cursor: pointer; color: var(--dim); text-align: center; }
-.drop.over { background: #1b1b20; color: var(--text); }
-.drop img { max-width: 100%; max-height: 100%; grid-area: 1 / 1; }
-.drop span { grid-area: 1 / 1; padding: 0 24px; }
-.caption { color: var(--dim); margin: 10px 0 0; min-height: 2.9em; }
-
-.controls { display: grid; grid-template-columns: auto 1fr 3.2em; gap: 10px 12px; align-items: center; }
-.controls label { color: var(--dim); white-space: nowrap; }
-.controls output { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
-.controls select { grid-column: 2 / 4; }
-.controls .check { grid-column: 2 / 4; display: flex; align-items: center; gap: 8px; color: var(--text); }
-input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
-input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 15px; height: 15px; }
-select {
-  font: inherit; color: var(--text); background: #0b0b0d;
-  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%;
+  grid-area: stage;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--gap) minmax(0, 1fr);
+  grid-template-areas:
+    "tabs    .       ."
+    "source  ribbon  screen"
+    "readout readout readout";
 }
 
-.code-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.code-head h2 { margin: 0; }
-.code-head .tabs { margin-left: auto; }
-.code-head .tabs button { padding: 5px 12px; }
-#copy {
-  font: inherit; font-weight: 550; color: var(--text); background: #2a2a31;
-  border: 1px solid var(--line); border-radius: 7px; padding: 6px 12px; cursor: pointer; min-width: 5.5em;
+/* Words to choose between: the one in force is lit. */
+.tabs, .choice { display: flex; gap: 1.25rem; }
+.tabs button, .choice button, .readout button {
+  all: unset;
+  cursor: pointer;
+  color: var(--dim);
 }
-#copy:hover { background: #33333b; }
-pre {
-  margin: 0; padding: 14px 16px; overflow-x: auto;
-  background: #0b0b0d; border: 1px solid var(--line); border-radius: 8px;
-  font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: #c9c9d1;
+.tabs button:hover, .choice button:hover { color: var(--fg); }
+.tabs button[aria-pressed="true"], .choice button[aria-pressed="true"] { color: var(--lit); }
+:is(.tabs, .choice, .readout) button:focus-visible { outline: 2px solid var(--lit); outline-offset: 2px; }
+
+.tabs { grid-area: tabs; margin-bottom: 0.5rem; }
+
+/* ── The source: a flat picture, with the sampling grid over it ─────────── */
+
+.source {
+  grid-area: source;
+  position: relative;
+  z-index: 2; /* it lies on the cable */
+  overflow: hidden;
+  margin: var(--bezel) calc(2 * var(--bezel)) var(--bezel) 0;
+  aspect-ratio: var(--cols) / var(--rows);
+  background: var(--panel);
+  /* A hairline round it, outside it so that it stays the panel's size, and its shadow on the cable. */
+  box-shadow:
+    0 0 0 1px var(--line),
+    0.25rem 0 0.5rem rgb(0 0 0 / 0.5);
+}
+/* Where the source is in the grid: main.ts places it. */
+.fitbox { position: absolute; }
+.fitbox > * { display: block; width: 100%; height: 100%; }
+#src-painter { image-rendering: pixelated; }
+.drop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  color: var(--dim);
+  text-align: center;
+  cursor: pointer;
+}
+.drop.over { color: var(--lit); }
+.sampling {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-/* The demo SVG is styled and animated from this stylesheet on purpose: the
-   matrix has to carry these through when it captures the element. */
-#src-svg .spin { transform-origin: 70px 80px; animation: spin 7s linear infinite; }
-#src-svg .core { fill: #fff; }
-#src-svg .word { fill: #ffd23f; font: 800 42px system-ui, sans-serif; }
-#src-svg .wave {
-  fill: none; stroke: #4de3ff; stroke-width: 6; stroke-linecap: round;
-  stroke-dasharray: 14 12; animation: march .9s linear infinite;
+/* STAND-IN ART. The SVG is styled and animated from this stylesheet on
+   purpose: the matrix has to carry these through when it captures the element. */
+#src-svg .turn { fill: #ffb000; transform-origin: 80px 80px; animation: turn 9s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+
+/* ── The cable (ribbon.ts draws it) ─────────────────────────────────────── */
+
+/* It is as long as it is, whatever the gap: its plug is in the port, and the
+   rest of it runs back under the source. */
+.ribbon {
+  grid-area: ribbon;
+  position: relative;
+  z-index: 1; /* over the bezel, and under the front wall of the port */
+  justify-self: end;
+  align-self: center;
+  margin-right: calc(-1 * var(--ribbon-into));
+  pointer-events: none;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes march { to { stroke-dashoffset: -26; } }
+.ribbon svg { display: block; }
+.ribbon .down { display: none; }
+
+/* ── The screen: Moyai's bezel (Screen.astro) and port (CablePort.astro) ── */
+
+/* A brushed-metal frame around the screen. Its shades all come from the one colour. */
+.bezel {
+  grid-area: screen;
+  position: relative;
+  --shine: color-mix(in oklch, var(--metal), white 45%);
+  --shade: color-mix(in oklch, var(--metal), black 50%);
+  padding: var(--bezel);
+  border-radius: 0.75rem;
+  background:
+    /* the grain: fine lines along the direction it was brushed */
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 3px),
+    /* the sheen: bands of light and dark across it */
+    linear-gradient(
+      100deg,
+      var(--shade) 0%,
+      var(--shine) 16%,
+      var(--metal) 34%,
+      var(--shade) 55%,
+      var(--metal) 72%,
+      var(--shine) 87%,
+      var(--shade) 100%
+    );
+  box-shadow:
+    /* edges: lit along the top, dark along the bottom */
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1px 0 rgb(0 0 0 / 0.55),
+    inset 0 0 0 1px rgb(0 0 0 / 0.3),
+    /* and the shadow it throws on the page */
+    0 1px 2px rgb(0 0 0 / 0.6),
+    0 1.25rem 2.5rem -1.25rem rgb(0 0 0 / 0.8);
+}
+.panel {
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: var(--panel);
+  /* The screen sits in a recess: a dark gap around it, with the lip above in
+     shadow and the lip below catching the light. */
+  box-shadow:
+    0 0 0 2px rgb(0 0 0 / 0.9),
+    0 -1px 0 3px rgb(0 0 0 / 0.5),
+    0 1px 0 3px rgb(255 255 255 / 0.3);
+}
+
+/* The port the cable plugs into: a pale plastic housing set into the metal,
+   open at the bezel's edge, dark inside, with a row of gold contacts. The
+   plug goes into the opening and behind the housing's front wall. One is in
+   the bezel's left side, for a cable that runs across, and one in its top. */
+.cable-port {
+  /* What has no light of its own is this far towards black, as on Moyai's dark page. */
+  --plastic: color-mix(in oklab, oklch(0.85 0.02 90), black 35%);
+  --contact: color-mix(in oklab, var(--gold), black 35%);
+  --inside: color-mix(in oklab, color-mix(in oklch, var(--metal) 22%, black), black 35%);
+  --depth: 0.45rem;
+  --front: 0.2rem; /* how much of that is the front wall, beyond the opening */
+  /* Across the bezel's edge: the plug's end is this far from its middle. */
+  --at: calc(50% + var(--ribbon-shift) - var(--port-breadth) / 2);
+  position: absolute;
+  background: var(--plastic);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55); /* the cut in the metal it sits in */
+}
+.cable-port .opening, .cable-port .front { position: absolute; }
+.cable-port .front { z-index: 2; background: var(--plastic); }
+
+.cable-port.left {
+  left: 0;
+  top: var(--at);
+  width: var(--depth);
+  height: var(--port-breadth);
+  border-radius: 0 0.15rem 0.15rem 0;
+}
+.left .opening {
+  inset: 2.55% var(--front) 2.55% 0;
+  background:
+    linear-gradient(180deg, transparent 32%, var(--contact) 32% 68%, transparent 68%) 0 0 / 100% calc(100% / var(--port-contacts)),
+    var(--inside);
+}
+.left .front {
+  inset-block: 0;
+  right: 0;
+  width: var(--front);
+  border-radius: 0 0.15rem 0.15rem 0;
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.3);
+}
+
+.cable-port.up {
+  display: none;
+  top: 0;
+  left: var(--at);
+  width: var(--port-breadth);
+  height: var(--depth);
+  border-radius: 0 0 0.15rem 0.15rem;
+}
+.up .opening {
+  inset: 0 2.55% var(--front);
+  background:
+    linear-gradient(90deg, transparent 32%, var(--contact) 32% 68%, transparent 68%) 0 0 / calc(100% / var(--port-contacts)) 100%,
+    var(--inside);
+}
+.up .front {
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--front);
+  border-radius: 0 0 0.15rem 0.15rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+
+/* ── The read-out under the screen ──────────────────────────────────────── */
+
+/* It ends under the screen's right edge, and runs back as far as it needs.
+   Each part has a dot after it; the dot after the last on a line is out of sight. */
+.readout {
+  --dot: 1.2rem; /* the room a dot has */
+  grid-area: readout;
+  overflow: hidden;
+  margin: 0.5rem 0 0;
+  padding-block: 0.25rem;
+  color: var(--dim);
+  font-size: 0.8125rem;
+}
+.readout .items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-right: calc(-1 * var(--dot));
+}
+.readout .items > span { position: relative; padding-right: var(--dot); }
+.readout .items > span::after {
+  content: "·";
+  position: absolute;
+  right: 0;
+  width: var(--dot);
+  text-align: center;
+}
+.readout b { color: var(--fg); font-weight: inherit; }
+.readout button {
+  color: var(--lit);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--lit) 40%, transparent);
+  text-underline-offset: 0.25em;
+}
+
+/* ── Settings: a ruled list ─────────────────────────────────────────────── */
+
+.settings { grid-area: settings; font-size: 0.875rem; }
+.setting {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr) 4.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--line);
+}
+.setting:first-child { border-top: 1px solid var(--line); }
+.setting > label, .setting > span { color: var(--dim); }
+.setting output { text-align: right; }
+.choice { grid-column: 2 / -1; justify-content: flex-end; gap: 1rem; }
+
+/* A slider: a hairline, lit as far as its dot, which is an LED. */
+.setting input[type="range"] {
+  --dot: 0.625rem;
+  /* How far along the dot's middle is: main.ts sets --ratio. */
+  --lit-to: calc(var(--ratio, 0) * (100% - var(--dot)) + var(--dot) / 2);
+  appearance: none;
+  width: 100%;
+  height: 1.5rem;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+.setting input[type="range"]::-webkit-slider-runnable-track {
+  height: 1px;
+  background: linear-gradient(to right, var(--lit) var(--lit-to), var(--line) var(--lit-to));
+}
+.setting input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--dot);
+  height: var(--dot);
+  margin-top: calc(0.5px - var(--dot) / 2);
+  border-radius: 50%;
+  background: var(--lit);
+}
+.setting input[type="range"]::-moz-range-track { height: 1px; background: var(--line); }
+.setting input[type="range"]::-moz-range-progress { height: 1px; background: var(--lit); }
+.setting input[type="range"]::-moz-range-thumb {
+  width: var(--dot);
+  height: var(--dot);
+  border: 0;
+  border-radius: 50%;
+  background: var(--lit);
+}
+
+/* ── The examples: tabs and code blocks as Starlight has them ───────────────
+   Their sizes are Starlight's own (its Tabs, and Expressive Code's frames).
+   Their colours are Starlight's with this page's in place of its greys and its
+   accent; the syntax colours are in highlight.ts. */
+
+.examples { grid-area: code; margin-top: 2rem; }
+
+/* The tabs: one for each example. The open one is underlined. */
+.tablist-wrapper { overflow-x: auto; scrollbar-width: none; }
+[role="tablist"] {
+  display: flex;
+  border-bottom: 2px solid var(--line);
+}
+[role="tab"] {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.275rem 1.25rem;
+  /* Over the line under the tabs: nothing, but for the open one. */
+  box-shadow: 0 2px 0 var(--tab-line, transparent);
+  color: var(--dim);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+[role="tab"]:hover { color: var(--fg); }
+[role="tab"]:focus-visible { outline: 2px solid var(--lit); outline-offset: -2px; }
+[role="tab"][aria-selected="true"] { --tab-line: var(--lit); color: var(--fg); }
+/* An icon (icons.ts) is as big as the type beside it, and its colour. */
+[data-icon] { display: flex; }
+[data-icon] svg { width: 1em; height: 1em; }
+/* Between the names in a tab. */
+[role="tab"] i { font-style: normal; opacity: 0.5; }
+
+/* The files of the open example, side by side: a split view when there are two. */
+.files {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.frame {
+  --border: 1px;
+  --code-bg: #131316; /* a step up from the page, as Starlight's is from its own */
+  --code-fg: #d6deeb;
+  --ui-pad: 0.25rem;
+  /* From the frame's top to the copy button: clear of the title bar. */
+  --button-spacing: calc(1.9rem + 2 * (var(--ui-pad) + var(--border)));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+/* In a split view the two share the line between them. */
+.frame + .frame .header::before, .frame + .frame pre { border-left: none; }
+
+/* The title bar: the file's name, on a tab that is joined to its code. */
+.frame .header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  background:
+    linear-gradient(to top, var(--line) var(--border), transparent var(--border)),
+    linear-gradient(var(--bg), var(--bg));
+  background-repeat: no-repeat;
+}
+.frame .header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--border) solid var(--line);
+  /* No line on top: the line under the tabs is there. */
+  border-top: none;
+  border-bottom: none;
+  pointer-events: none;
+}
+.frame .title {
+  position: relative;
+  padding: calc(var(--ui-pad) + var(--border)) 1rem;
+  border: var(--border) solid transparent;
+  border-bottom: none;
+  background: var(--code-bg);
+  background-clip: padding-box;
+  white-space: nowrap;
+}
+
+.frame pre {
+  display: flex;
+  flex: 1; /* as tall as the file beside it */
+  margin: 0;
+  padding: 0;
+  border: var(--border) solid var(--line);
+  border-top: none;
+  background: var(--code-bg);
+  overflow-x: auto;
+}
+.frame pre:focus-visible { outline: 2px solid var(--lit); outline-offset: -2px; }
+.frame code {
+  display: block;
+  flex: 1 0 100%;
+  padding: 0.75rem 0;
+  color: var(--code-fg);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.75;
+}
+.ec-line .code { padding-inline: 1rem; white-space: pre; }
+/* The first line stops short of the copy button. */
+.ec-line:first-child .code { padding-inline-end: 3rem; }
+
+/* A setting that has just been changed is marked where the code says it, and
+   the mark fades. It is Starlight's inline mark, but for its margins: it takes
+   up no room, so that nothing in the line moves when it comes and goes. */
+.frame mark {
+  all: unset;
+  position: relative;
+  display: inline-block;
+  margin-inline: -0.15rem;
+  padding-inline: 0.15rem;
+  border-radius: 0.2rem;
+  background: #ffffff17;
+  background-clip: padding-box;
+  animation: mark-fill 1.4s forwards;
+}
+.frame mark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid #ffffff40;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: mark-edge 1.4s forwards;
+}
+@keyframes mark-fill {
+  0%, 55% { background-color: #ffffff17; }
+  100% { background-color: transparent; }
+}
+@keyframes mark-edge {
+  0%, 55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame mark, .frame mark::before { animation-timing-function: step-end; }
+}
+
+/* The copy button, in the code's top right corner. */
+.frame .copy {
+  position: absolute;
+  inset-block-start: calc(var(--border) + var(--button-spacing));
+  inset-inline-end: calc(var(--border) + 0.5rem);
+  display: flex;
+  gap: 0.25rem;
+}
+.copy button {
+  position: relative;
+  z-index: 1;
+  align-self: flex-end;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0.2rem;
+  background: var(--code-bg);
+  opacity: 0.75;
+  cursor: pointer;
+}
+.copy button div {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--fg);
+  opacity: 0;
+}
+.copy button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--border) solid var(--fg);
+  border-radius: inherit;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.copy button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: 0.475rem;
+  background-color: var(--fg);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75'%3E%3Cpath d='M3 19a2 2 0 0 1-1-2V2a2 2 0 0 1 1-1h13a2 2 0 0 1 2 1'/%3E%3Crect x='6' y='5' width='16' height='18' rx='1.5' ry='1.5'/%3E%3C/svg%3E") no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75'%3E%3Cpath d='M3 19a2 2 0 0 1-1-2V2a2 2 0 0 1 1-1h13a2 2 0 0 1 2 1'/%3E%3Crect x='6' y='5' width='16' height='18' rx='1.5' ry='1.5'/%3E%3C/svg%3E") no-repeat;
+  pointer-events: none;
+}
+.copy button:hover, .copy button:focus-visible { opacity: 1; }
+.copy button:hover div, .copy button:focus-visible div { opacity: 0.2; }
+.copy button:active div { opacity: 0.3; }
+.copy .feedback {
+  --arrow: 0.35rem;
+  --tooltip: #158744;
+  position: relative;
+  z-index: 99;
+  align-self: center;
+  margin-inline-end: var(--arrow);
+  padding: 0.125rem 0.75rem;
+  border-radius: 0.2rem;
+  background: var(--tooltip);
+  color: white;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.copy .feedback::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - var(--arrow));
+  inset-inline-end: calc(-2 * (var(--arrow) - 0.5px));
+  border: var(--arrow) solid transparent;
+  border-inline-start-color: var(--tooltip);
+  pointer-events: none;
+}
+.copy .feedback.show { opacity: 1; }
+/* With a mouse, the button is smaller and out of sight until the frame is pointed at. */
+@media (hover: hover) {
+  .copy button { width: 2rem; height: 2rem; opacity: 0; }
+  .frame:hover .copy button:not(:hover),
+  .frame:focus-within :focus-visible ~ .copy button:not(:hover),
+  .frame .copy .feedback.show ~ button:not(:hover) { opacity: 0.75; }
+}
+
+/* ── Narrower windows ───────────────────────────────────────────────────── */
+
+/* No room for the settings at the side: they go between the screen and the code. */
+@media (max-width: 63.99rem) {
+  .bench {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "stage" "settings" "code";
+  }
+  .settings { margin-top: 2rem; }
+}
+
+/* No room for the source and the screen side by side: the source goes on top,
+   and the cable runs down from it into the top of the bezel. */
+@media (max-width: 43.99rem) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "tabs" "source" "ribbon" "screen" "readout";
+  }
+  .source { margin: 0 var(--bezel); box-shadow: 0 0 0 1px var(--line), 0 0.25rem 0.5rem rgb(0 0 0 / 0.5); }
+  .ribbon {
+    justify-self: center;
+    align-self: end;
+    margin-right: 0;
+    margin-top: calc(var(--gap) + var(--ribbon-into) - var(--ribbon-length));
+    margin-bottom: calc(-1 * var(--ribbon-into));
+  }
+  .ribbon .across { display: none; }
+  .ribbon .down { display: block; }
+  .cable-port.left { display: none; }
+  .cable-port.up { display: block; }
+
+  /* And none for two files side by side: one frame under the other. */
+  .files { grid-auto-flow: row; gap: 1rem; }
+  .frame + .frame .header::before, .frame + .frame pre { border-left: var(--border) solid var(--line); }
+}

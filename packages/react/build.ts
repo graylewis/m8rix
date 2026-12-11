@@ -13,7 +13,7 @@ await build({
   platform: 'browser',
   jsx: 'automatic',
   // React and the core stay as imports: the app supplies one copy of each.
-  external: ['react', 'react/jsx-runtime', 'm8rix'],
+  external: ['react', 'react/jsx-runtime', '@graylewis/m8rix'],
   // Lets the component be imported directly from a React Server Component.
   banner: { js: "'use client';" },
   logLevel: 'info',

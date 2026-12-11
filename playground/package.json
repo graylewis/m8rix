@@ -4,8 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "bun ./index.html",
-    "build": "bun build ./index.html --outdir dist --minify",
+    "build": "bun build ./index.html --outdir dist --minify --splitting && cp llms.txt dist/",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": { "m8rix": "workspace:*" }
+  "dependencies": {
+    "@graylewis/m8rix": "workspace:*",
+    "shiki": "^4.6.1"
+  }
 }

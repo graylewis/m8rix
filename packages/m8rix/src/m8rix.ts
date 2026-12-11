@@ -1,7 +1,8 @@
+import { contexts, type Claimant } from './contexts.js';
 import { QUALITY_LEVELS, QualityGovernor } from './quality.js';
 import { createCanvas2DRenderer } from './renderers/canvas2d.js';
 import type { Renderer, RGB } from './renderers/types.js';
-import { createWebGLRenderer } from './renderers/webgl.js';
+import { createWebGLRenderer, takeWebGLRenderer } from './renderers/webgl.js';
 import { asError, createSource, type Source } from './sources.js';
 import type {
   M8rixEventMap,
@@ -30,6 +31,8 @@ const DEFAULTS: M8rixOptions = {
   maxPixelRatio: 2,
   autoPause: true,
   adaptive: true,
+  priority: 0,
+  suspended: false,
   shouldRender: null,
   renderer: 'auto',
   autoStart: true,
@@ -52,6 +55,23 @@ const DEFAULTS: M8rixOptions = {
 export class M8rix implements M8rixOptions {
   static readonly defaults: Readonly<M8rixOptions> = DEFAULTS;
 
+  /**
+   * How many WebGL contexts the displays on a page may have between them. A
+   * browser allows a page only so many (16 in most, 8 in Chrome on Android)
+   * and takes the oldest away when one more is made, so the displays share
+   * these out instead: the ones with the highest `priority` draw with WebGL,
+   * and the rest with Canvas 2D until a context comes free. A context that a
+   * display has finished with is kept for the next one, and counts until
+   * then. The default is one fewer than the browser allows; lower it if more
+   * than one other thing on the page draws with WebGL.
+   */
+  static get maxContexts(): number {
+    return contexts.limit;
+  }
+  static set maxContexts(value: number) {
+    contexts.limit = value;
+  }
+
   cols!: number;
   rows!: number;
   dotSize!: number;
@@ -71,13 +91,38 @@ export class M8rix implements M8rixOptions {
   autoStart!: boolean;
 
   /**
-   * The canvas the display is drawn on. If the matrix created it, it is
-   * replaced when the renderer has to change (WebGL lost for good).
+   * The canvas the display is drawn on. Unless it was supplied, it is replaced
+   * whenever the renderer changes: a canvas can only ever have the one kind of
+   * context, and one with a WebGL context goes from display to display.
    */
   canvas: HTMLCanvasElement;
 
   private readonly ownsCanvas: boolean;
   private impl: Renderer | null = null;
+  private rank = 0; // `priority`
+  private asleep = false; // `suspended`
+  private built = false; // constructed far enough for a renderer to be made
+  private drawn = false; // a frame has been drawn, so a new canvas needs one too
+  /** This display's claim to one of the page's WebGL contexts. */
+  private readonly claimant: Claimant = ((self: M8rix) => ({
+    get priority() {
+      return self.rank;
+    },
+    get holding() {
+      return self.impl?.name === 'webgl';
+    },
+    // One that draws with WebGL or not at all, or that is on a canvas it cannot replace.
+    get bound() {
+      return self.renderer === 'webgl' || (!self.ownsCanvas && self.impl?.name === 'webgl');
+    },
+    assign(webgl: boolean) {
+      if (webgl) return self.useWebGL();
+      self.use2D();
+      // A supplied canvas now has a 2D context for good: it has no more use for one of WebGL's.
+      if (!self.ownsCanvas) contexts.leave(self.claimant);
+      return true;
+    },
+  }))(this);
   private grid: HTMLCanvasElement; // cols x rows, one pixel per LED
   private gctx: CanvasRenderingContext2D;
   private readonly scratch: HTMLCanvasElement[] = []; // ping-pong, for stepwise downscaling
@@ -125,7 +170,8 @@ export class M8rix implements M8rixOptions {
     this.grid = document.createElement('canvas');
     this.gctx = this.grid.getContext('2d')!;
     this.syncGrid();
-    this.createRenderer();
+    this.built = true;
+    if (!this.asleep) this.enter();
 
     if (typeof ResizeObserver === 'function') {
       this.resizeObserver = new ResizeObserver((entries) => {
@@ -161,12 +207,49 @@ export class M8rix implements M8rixOptions {
     this.updateLoop();
   }
 
+  /** See `M8rixOptions.priority`. */
+  get priority(): number {
+    return this.rank;
+  }
+  set priority(value: number) {
+    const rank = Number(value) || 0;
+    if (rank === this.rank) return;
+    this.rank = rank;
+    if (this.built) contexts.changed(this.claimant);
+  }
+
+  /** See `M8rixOptions.suspended`. */
+  get suspended(): boolean {
+    return this.asleep;
+  }
+  set suspended(value: boolean) {
+    if (!!value === this.asleep) return;
+    this.asleep = !!value;
+    if (!this.built || this.destroyed) return;
+    if (this.asleep) {
+      // A supplied canvas keeps its context: it could have no other afterwards.
+      if (this.ownsCanvas) {
+        const impl = this.impl;
+        this.impl = null;
+        // Its place is kept by a canvas with nothing on it.
+        if (impl?.name === 'webgl') this.adopt(this.dress(document.createElement('canvas')));
+        impl?.dispose();
+        contexts.leave(this.claimant);
+      }
+    } else if (this.impl) {
+      this.dirty = true;
+    } else {
+      this.enter();
+    }
+    this.updateLoop();
+  }
+
   /** The cols x rows canvas holding the current LED colours. Treat as read-only. */
   get pixels(): HTMLCanvasElement {
     return this.grid;
   }
 
-  /** The backend in use, or null if none could be created. */
+  /** The backend in use, or null if none could be created, or while `suspended`. */
   get activeRenderer(): M8rixRenderer | null {
     return this.impl?.name ?? null;
   }
@@ -258,6 +341,7 @@ export class M8rix implements M8rixOptions {
     this.intersectionObserver?.disconnect();
     this.impl?.dispose();
     this.impl = null;
+    contexts.leave(this.claimant);
     this.listeners.clear();
     if (this.ownsCanvas) this.canvas.remove();
   }
@@ -276,7 +360,7 @@ export class M8rix implements M8rixOptions {
 
   /** Sample the source and draw one frame. Called automatically while started. */
   render(now: number = performance.now()): void {
-    if (!this.impl || this.destroyed) return;
+    if (!this.impl || this.destroyed || this.asleep) return;
     this.syncGrid();
     this.sample((now - this.t0) / 1000);
     this.impl.draw({
@@ -292,6 +376,7 @@ export class M8rix implements M8rixOptions {
       subpixels: !!this.subpixels,
       halo: QUALITY_LEVELS[this.governor.level]!.halo,
     });
+    this.drawn = true;
     this.dirty = false;
   }
 
@@ -340,7 +425,7 @@ export class M8rix implements M8rixOptions {
   }
 
   private updateLoop(): void {
-    const run = this.started && !this.destroyed && (!this.pausing || (this.inView && this.pageVisible));
+    const run = this.started && !this.destroyed && !this.asleep && (!this.pausing || (this.inView && this.pageVisible));
     if (run && !this.raf) {
       this.streak = false;
       this.governor.interrupt();
@@ -398,31 +483,59 @@ export class M8rix implements M8rixOptions {
     const canvas = document.createElement('canvas');
     // height:100% only takes effect in a container with a definite height;
     // otherwise the aspect ratio set in syncGrid() decides the height.
-    canvas.style.cssText = 'display:block;width:100%;height:100%;';
+    canvas.style.cssText = CANVAS_STYLE;
     return canvas;
   }
 
-  private createRenderer(): void {
-    let impl: Renderer | null = null;
-    if (this.renderer !== '2d') {
-      impl = createWebGLRenderer(this.canvas, {
-        onLost: () => this.onContextGone(),
-        onRestored: () => (this.dirty = true),
-      });
-    }
-    if (!impl && this.renderer !== 'webgl') {
-      impl = createCanvas2DRenderer(this.canvas);
-      if (!impl && this.ownsCanvas) {
-        // The canvas is already committed to another context type: start afresh.
-        this.swapCanvas();
-        impl = createCanvas2DRenderer(this.canvas);
-      }
-    }
-    this.impl = impl;
-    if (!impl) {
+  /**
+   * Start drawing: with WebGL if the page has a context for this display, and
+   * with Canvas 2D if it has not.
+   */
+  private enter(): void {
+    if (this.renderer !== '2d') contexts.join(this.claimant); // which says at once how to draw
+    if (!this.impl && this.renderer !== 'webgl') this.use2D();
+    if (!this.impl) {
+      contexts.leave(this.claimant);
       // After the constructor returns, so that a listener can be attached first.
       queueMicrotask(() => this.emit('error', { error: new Error('m8rix: no renderer is available in this browser') }));
     }
+  }
+
+  /** Draw with WebGL from now on. False, with nothing changed, if no context could be had. */
+  private useWebGL(): boolean {
+    if (this.impl?.name === 'webgl') return true;
+    const hooks = { onLost: () => this.onContextGone(), onRestored: () => (this.dirty = true) };
+    // On a canvas that comes with the context, which takes this one's place; or on the one that was supplied.
+    const impl = this.ownsCanvas ? takeWebGLRenderer(hooks) : this.impl ? null : createWebGLRenderer(this.canvas, hooks);
+    if (!impl) return false;
+    this.install(impl, this.ownsCanvas ? this.dress(impl.canvas) : this.canvas);
+    return true;
+  }
+
+  /** Draw with Canvas 2D from now on, leaving a WebGL context it had to another display. False if it cannot. */
+  private use2D(): boolean {
+    if (this.impl?.name === '2d') return true;
+    let canvas = this.canvas;
+    // On the canvas it has, unless that one has drawn with WebGL.
+    let impl = this.impl ? null : createCanvas2DRenderer(canvas);
+    if (!impl && this.ownsCanvas) {
+      canvas = this.dress(document.createElement('canvas'));
+      impl = createCanvas2DRenderer(canvas);
+    }
+    if (!impl) return false;
+    this.install(impl, canvas);
+    return true;
+  }
+
+  /** Change over to a renderer that has been made, on the canvas in use or on one to take its place. */
+  private install(impl: Renderer, canvas: HTMLCanvasElement): void {
+    const old = this.impl;
+    this.impl = impl;
+    if (canvas !== this.canvas) this.adopt(canvas);
+    old?.dispose(); // once its canvas is off the page
+    this.dirty = true;
+    // Whatever was on screen is drawn again at once, so that the change does not show.
+    if (this.drawn || this.started || this.source) this.safeRender();
   }
 
   /** WebGL was lost and did not come back: continue in Canvas 2D if we can. */
@@ -430,24 +543,25 @@ export class M8rix implements M8rixOptions {
     if (this.destroyed) return;
     this.impl?.dispose();
     this.impl = null;
-    if (this.renderer !== 'webgl' && this.ownsCanvas) {
-      this.swapCanvas();
-      this.impl = createCanvas2DRenderer(this.canvas);
-    }
-    if (this.impl) {
-      this.dirty = true;
-      this.safeRender();
-    } else {
+    contexts.lost(this.claimant);
+    if (this.renderer !== 'webgl') this.use2D();
+    if (!this.impl) {
+      contexts.leave(this.claimant);
       this.emit('error', { error: new Error('m8rix: the WebGL context was lost and could not be replaced') });
     }
   }
 
-  private swapCanvas(): void {
+  /** Make a canvas fit to take the place of the one in use: laid out as it is, and the same size. */
+  private dress(canvas: HTMLCanvasElement): HTMLCanvasElement {
+    canvas.style.cssText = CANVAS_STYLE;
+    canvas.style.aspectRatio = this.canvas.style.aspectRatio;
+    canvas.width = this.canvas.width;
+    canvas.height = this.canvas.height;
+    return canvas;
+  }
+
+  private adopt(next: HTMLCanvasElement): void {
     const old = this.canvas;
-    const next = this.createCanvas();
-    next.style.aspectRatio = old.style.aspectRatio;
-    next.width = old.width;
-    next.height = old.height;
     old.replaceWith(next);
     this.resizeObserver?.unobserve(old);
     this.resizeObserver?.observe(next);
@@ -573,6 +687,8 @@ export class M8rix implements M8rixOptions {
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
+
+const CANVAS_STYLE = 'display:block;width:100%;height:100%;';
 
 /** A whole number of LEDs, at least 1, whatever was assigned. */
 function gridSize(value: number): number {
